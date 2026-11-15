@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/usuario")
@@ -38,11 +39,13 @@ public class UsuarioController extends BaseCrudController<UsuarioRequest, Usuari
     }
 
     @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     public UsuarioResponse current() {
         return response.to(service.findById(usuarioAutenticado.getId()));
     }
 
     @PutMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     public UsuarioResponse updateCurrent(@Valid @RequestBody UsuarioContaRequest request) {
         return response.to(service.updateCurrent(usuarioAutenticado.getId(), request.nome(),
                 request.senha(), request.senhaAtual()));

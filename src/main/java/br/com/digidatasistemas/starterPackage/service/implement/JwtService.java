@@ -15,6 +15,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Date;
 
+import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_JWT_EXPIRACAO_INVALIDA;
+import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_JWT_SEGREDO_TAMANHO_INVALIDO;
+
 @Service
 public class JwtService implements IJwtService {
 
@@ -32,10 +35,10 @@ public class JwtService implements IJwtService {
 
     JwtService(String secret, long expirationMillis, Clock clock) {
         if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
-            throw new IllegalArgumentException("security.jwt.secret deve possuir pelo menos 32 bytes");
+            throw new IllegalArgumentException(MSG_JWT_SEGREDO_TAMANHO_INVALIDO);
         }
         if (expirationMillis <= 0) {
-            throw new IllegalArgumentException("security.jwt.expiration deve ser maior que zero");
+            throw new IllegalArgumentException(MSG_JWT_EXPIRACAO_INVALIDA);
         }
 
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));

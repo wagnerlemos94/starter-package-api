@@ -4,11 +4,14 @@ import br.com.digidata.crud.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -22,6 +25,16 @@ import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.
 @Slf4j
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ErrorResponse> handleInvalidPayload(Exception ex, HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, MSG_DADOS_INVALIDOS, request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotAllowed(Exception ex, HttpServletRequest request) {
+        return response(HttpStatus.METHOD_NOT_ALLOWED, MSG_METODO_NAO_PERMITIDO, request);
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(
@@ -97,7 +110,7 @@ public class ApiExceptionHandler {
             statusCode = HttpStatus.NOT_FOUND;
             message = MSG_ERRO_NAO_ENCONTRADO;
         } else {
-            log.error("Erro interno não tratado. errorId={}", errorId, ex);
+            log.error(MSG_LOG_ERRO_INTERNO, errorId, ex);
         }
         return response(
                 statusCode,

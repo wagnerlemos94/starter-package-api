@@ -15,6 +15,11 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
+import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_ARQUITETURA_CLASSE_VALIDACAO_FALHOU;
+import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_ARQUITETURA_DEPENDENCIA_IMPLEMENTACAO;
+import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_ARQUITETURA_SERVICE_SEM_INTERFACE;
+import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_ARQUITETURA_VALIDACAO_FALHOU;
+
 @Component
 @Profile("dev")
 public class ArchitectureStartupValidator implements SmartInitializingSingleton {
@@ -34,8 +39,7 @@ public class ArchitectureStartupValidator implements SmartInitializingSingleton 
 
         if (!violations.isEmpty()) {
             throw new IllegalStateException(
-                    "Falha na validacao arquitetural:\n - "
-                            + String.join("\n - ", violations)
+                    MSG_ARQUITETURA_VALIDACAO_FALHOU.formatted(String.join("\n - ", violations))
             );
         }
     }
@@ -47,8 +51,7 @@ public class ArchitectureStartupValidator implements SmartInitializingSingleton 
                 .filter(serviceClass -> serviceClass.isAnnotationPresent(Service.class))
                 .filter(serviceClass -> serviceClass.getInterfaces().length == 0)
                 .forEach(serviceClass -> violations.add(
-                        serviceClass.getSimpleName()
-                                + " nao implementa nenhuma interface diretamente."
+                        MSG_ARQUITETURA_SERVICE_SEM_INTERFACE.formatted(serviceClass.getSimpleName())
                 ));
     }
 
@@ -80,10 +83,8 @@ public class ArchitectureStartupValidator implements SmartInitializingSingleton 
         for (Class<?> dependencyType : dependencyTypes) {
             if (isServiceImplementation(dependencyType)) {
                 violations.add(
-                        controllerClass.getSimpleName()
-                                + " depende diretamente de "
-                                + dependencyType.getSimpleName()
-                                + ". Utilize uma interface de service."
+                        MSG_ARQUITETURA_DEPENDENCIA_IMPLEMENTACAO.formatted(
+                                controllerClass.getSimpleName(), dependencyType.getSimpleName())
                 );
             }
         }
@@ -115,7 +116,7 @@ public class ArchitectureStartupValidator implements SmartInitializingSingleton 
                 ));
             } catch (ClassNotFoundException | LinkageError exception) {
                 throw new IllegalStateException(
-                        "Nao foi possivel validar a classe " + className,
+                        MSG_ARQUITETURA_CLASSE_VALIDACAO_FALHOU.formatted(className),
                         exception
                 );
             }

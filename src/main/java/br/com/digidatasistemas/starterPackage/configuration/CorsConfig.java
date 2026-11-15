@@ -11,6 +11,8 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 
+import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_CORS_ORIGENS_OBRIGATORIAS;
+
 @Configuration
 public class CorsConfig {
 
@@ -27,7 +29,7 @@ public class CorsConfig {
 
         if (this.allowedOrigins.isEmpty()) {
             throw new IllegalArgumentException(
-                    "security.cors.allowed-origins deve possuir ao menos uma origem"
+                    MSG_CORS_ORIGENS_OBRIGATORIAS
             );
         }
     }

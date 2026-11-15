@@ -8,6 +8,9 @@
 - Services anotados com `@Service` em `service.implement` implementam interfaces próprias ou da biblioteca. As regras são verificadas por ArchUnit e pelo validador de inicialização no perfil `dev`.
 - Reutilize `BaseCrudController`, `CrudService` e os contratos de `crud-core`. Confira as assinaturas reais da biblioteca ao atualizar sua versão.
 - DTOs de request/response ficam em `controller/dto`. Regras de negócio e normalização pertencem aos services.
+- Cada service acessa os repositórios do seu domínio; para operações de outro domínio, dependa da interface do service responsável e evite ciclos.
+- Novas migrations não devem fixar `public.` nas consultas. Não altere migrations já aplicadas para trocar de schema; planeje a migração dos dados e do histórico Flyway.
+- O schema padrão é `starter_package`, configurável por `DB_SCHEMA`. Hikari, Hibernate e Flyway devem apontar para o mesmo schema. Migrations ativas ficam em `db/project-migration`; `db/migration` preserva o histórico antigo de instalações em `public`.
 
 ## Contratos e regras de negócio
 
@@ -23,6 +26,7 @@
 - `GET/PUT /usuario/me` usam o ID de `UsuarioAutenticado` e permitem editar somente nome e senha, sem exigir permissões administrativas. Troca da própria senha exige validar a senha atual; preserve CPF, perfil e status.
 - Preserve o contrato de erros de `ErrorResponse`, incluindo `errorId` e `errors` por campo. Exceções genéricas não devem expor informações internas.
 - Confira o tipo antes de tratar uma exceção específica; não faça casts de `Exception` sem verificação.
+- JSON malformado e parâmetros com tipos inválidos retornam `400`; métodos HTTP não suportados retornam `405`, sempre no contrato `ErrorResponse`.
 - Preserve JWT e autorização por recurso/operação: `USUARIO`, `PERFIL`, `RECURSO`, `PERMISSOES` e `VIEW`, `CREATE`, `UPDATE`, `DELETE`.
 
 ## Testes e execução
@@ -41,3 +45,17 @@ Execute os comandos a partir de `backend/`, com Java 21:
 - Testes usam o perfil `test`, H2 ou mocks; não dependem de PostgreSQL de produção.
 - `crud-core` é obtido pelo GitHub Packages. Use as credenciais de ambiente indicadas no README, sem exibi-las. Se o cache local estiver completo, `-o` permite rodar offline.
 - Se o caminho do repositório Maven estiver incorreto, informe `-Dmaven.repo.local=<cache-local>` no comando; não altere configurações globais sem necessidade.
+
+## Autorização dos controllers
+
+- Endpoints próprios usam `@PreAuthorize`, com `hasAuthority`/`hasAnyAuthority` e as combinações AND/OR exigidas. Regras por parâmetro podem delegar a um bean de autorização na expressão.
+- Preserve as checagens imperativas e `IAutorizacaoService` do `BaseCrudController`, necessárias à biblioteca CRUD. Regras de propriedade e filtragem continuam nos services.
+- Endpoints públicos continuam públicos; os da própria conta usam `isAuthenticated()`.
+- Preserve `@EnableMethodSecurity(proxyTargetClass = true)` para controllers que herdam interfaces CRUD. Ao ler anotações da classe, resolva a classe original do proxy.
+- Teste autorização por anotação através do proxy Spring ou por integração HTTP. Instanciar um controller diretamente não executa `@PreAuthorize`.
+
+## Mensagens do backend
+
+- Centralize mensagens de erro, validação, autorização e diagnóstico em `constants/MessageConstants.java`, com prefixo `MSG_` e nomes que indiquem domínio/finalidade.
+- Procure uma constante existente antes de criar outra. Preserve os textos e contratos ao centralizar; use `formatted(...)` ou os parâmetros de Bean Validation para valores variáveis.
+- Controllers, services, handlers, segurança e DTOs referenciam as constantes. Rotas, nomes de campos, permissões, MIME e outros valores de protocolo permanecem nos seus contratos.

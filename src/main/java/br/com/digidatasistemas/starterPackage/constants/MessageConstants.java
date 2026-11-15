@@ -63,4 +63,22 @@ public final class MessageConstants {
             "Não é possível associar uma permissão inativa ao perfil.";
 
     public static final String MSG_PERFIL_INATIVO = "Perfil inativo.";
+
+    public static final String MSG_LOG_ERRO_INTERNO = "Erro interno não tratado. errorId={}";
+    public static final String MSG_CORS_ORIGENS_OBRIGATORIAS = "security.cors.allowed-origins deve possuir ao menos uma origem";
+    public static final String MSG_JWT_SEGREDO_TAMANHO_INVALIDO = "security.jwt.secret deve possuir pelo menos 32 bytes";
+    public static final String MSG_JWT_EXPIRACAO_INVALIDA = "security.jwt.expiration deve ser maior que zero";
+    public static final String MSG_CONTROLLER_RECURSO_NAO_DECLARADO =
+            "O controller %s não possui @RecursoPermissao";
+    public static final String MSG_ARQUITETURA_VALIDACAO_FALHOU =
+            "Falha na validacao arquitetural:\n - %s";
+    public static final String MSG_ARQUITETURA_SERVICE_SEM_INTERFACE =
+            "%s nao implementa nenhuma interface diretamente.";
+    public static final String MSG_ARQUITETURA_DEPENDENCIA_IMPLEMENTACAO =
+            "%s depende diretamente de %s. Utilize uma interface de service.";
+    public static final String MSG_ARQUITETURA_CLASSE_VALIDACAO_FALHOU =
+            "Nao foi possivel validar a classe %s";
+    public static final String MSG_NOME_MAXIMO = "Nome deve possuir no máximo {max} caracteres.";
+    public static final String MSG_SENHA_ATUAL_MAXIMO = "Senha atual deve possuir no máximo {max} caracteres.";
+    public static final String MSG_METODO_NAO_PERMITIDO = "Método não permitido para este recurso.";
 }

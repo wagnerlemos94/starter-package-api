@@ -43,6 +43,7 @@ $env:GITHUB_TOKEN = "seu-token"
 | `DB_URL` | Sim | Host, porta e banco PostgreSQL, sem o prefixo JDBC | `localhost:5432/starter_package` |
 | `DB_USER` | Sim | Usuário do banco | `postgres` |
 | `DB_PASS` | Sim | Senha do banco | `postgres` |
+| `DB_SCHEMA` | Não | Schema próprio da aplicação; padrão `starter_package` | `starter_package` |
 | `FLYWAY` | Sim | Ativa as migrations | `true` |
 | `JWT_SECRET` | Sim | Segredo HMAC forte, com pelo menos 32 bytes | `uma-chave-longa-com-32-bytes-ou-mais` |
 | `JWT_EXPIRATION` | Não | Expiração configurada em milissegundos; padrão `86400000` | `86400000` |
@@ -65,6 +66,14 @@ $env:CORS_ALLOWED_ORIGINS = "http://localhost:3000,http://localhost:5173"
 Informe em `CORS_ALLOWED_ORIGINS` somente as origens confiáveis que acessarão a API pelo navegador. Separe múltiplas origens por vírgula e não inclua caminhos, por exemplo: `https://app.exemplo.com`, e não `https://app.exemplo.com/login`.
 
 As migrations criam o esquema, o perfil administrador, os quatro recursos e as permissões CRUD. Por segurança, o starter **não cria um usuário inicial nem fornece uma senha padrão**.
+
+### Schema próprio
+
+O schema padrão é `starter_package`. Configure `DB_SCHEMA` para outro nome (prefira letras minúsculas, números e sublinhado). Hikari, Hibernate e Flyway usam esse mesmo nome; o Flyway cria o schema e mantém `flyway_schema_history` nele quando `FLYWAY=true`. O usuário do banco precisa de permissão para criar o schema, ou um administrador deve criá-lo previamente com o usuário da aplicação como proprietário. Com Flyway desativado, o schema e suas tabelas precisam estar provisionados.
+
+Schemas novos usam `db/project-migration/V1__inicializar_schema_projeto.sql`, que contém tabelas, relacionamentos, permissões e o recurso DASHBOARD. Adicione as próximas migrations nesse diretório, a partir de V2. As migrations antigas em `db/migration` são preservadas como referência de instalações anteriores e não são executadas na configuração atual.
+
+Se já existem dados em `public`, esta configuração não os transfere: o novo schema começa vazio de usuários. Antes de atualizar uma instalação existente, faça backup e planeje a transferência das tabelas e dos dados, verificando o histórico Flyway. O histórico V1–V8 antigo não corresponde à nova V1 consolidada; não copie `flyway_schema_history` nem use `repair`/baseline automático para contornar essa diferença. Não inicie a aplicação sobre dados transferidos sem reconciliar e testar as migrations desse ambiente.
 
 Antes do primeiro login, cada projeto deve definir sua própria estratégia de criação do administrador. Uma opção é adicionar uma migration exclusiva do projeto, usando CPF, nome e senha próprios. A senha deve ser armazenada como hash BCrypt, nunca em texto puro:
 
@@ -229,13 +238,13 @@ Resposta:
 
 Na criação, `senha` é obrigatório e deve possuir entre 8 e 72 caracteres. Na atualização, o campo pode ser omitido para manter a senha atual. A API armazena apenas o hash BCrypt e nunca devolve a senha na resposta.
 
-A migration `V7__renomear_colunas_usuario.sql` renomeia `name`, `password`, `active` e `profile_id` para `nome`, `senha`, `ativo` e `perfil_id`, preservando os dados existentes. Execute com Flyway habilitado antes de usar esta versão da API e atualize o frontend junto com o backend. O endpoint `/auth/login` continua recebendo `password`.
+A migration histórica `V7__renomear_colunas_usuario.sql` renomeia `name`, `password`, `active` e `profile_id` para `nome`, `senha`, `ativo` e `perfil_id`. Schemas novos já recebem esse contrato pela V1 de `db/project-migration`. O endpoint `/auth/login` continua recebendo `password`.
 
 ## Dashboard
 
 `GET /api/dashboard` exige JWT válido e a permissão `DASHBOARD:VIEW`. Retorna uma lista de resumos de usuários e perfis com `nome`, `descricao`, `total`, `ativos` e `inativos`. As contagens representam o status dos cadastros, não logins recentes. Quando não há registros, os totais são zero.
 
-A migration V8 cadastra o recurso `DASHBOARD`. Vincule a permissão `VIEW` desse recurso aos perfis autorizados pela administração de perfis; depois faça login novamente para atualizar as permissões da sessão do frontend. A migration não concede permissões automaticamente.
+A migration histórica V8 cadastra o recurso `DASHBOARD`; a V1 de schemas novos também o inclui. Vincule a permissão `VIEW` desse recurso aos perfis autorizados pela administração de perfis; depois faça login novamente para atualizar as permissões da sessão do frontend. As migrations não concedem essa permissão automaticamente.
 
 ## Edição da própria conta
 
@@ -462,7 +471,8 @@ O Maven precisa das variáveis `GITHUB_USERNAME` e `GITHUB_TOKEN` para baixar a 
 
 ```bash
 docker build \
-  --build-arg GITHUB_TOKEN="$GITHUB_TOKEN" \
+  --secret id=github_username,env=GITHUB_USERNAME \
+  --secret id=github_token,env=GITHUB_TOKEN \
   -t starter-package-api .
 ```
 
@@ -476,6 +486,16 @@ docker run --rm -p 8085:8085 \
   -e CORS_ALLOWED_ORIGINS=https://app.exemplo.com \
   starter-package-api
 ```
+
+O Dockerfile executa `clean verify` (testes e cobertura) antes de gerar a imagem. BuildKit injeta as credenciais de GitHub Packages somente durante o build. A imagem final usa Java 21 JRE, usuário `app` sem privilégios e perfil `prod`. Configure as variáveis de banco, Flyway, JWT e CORS na execução; segredos e `.env` não são incluídos no contexto Docker.
+
+## Padrões de desenvolvimento incorporados
+
+Endpoints próprios usam `@PreAuthorize`; `/usuario/me` exige sessão válida sem permissão administrativa. Proxies de classe preservam esses endpoints e o CRUD herdado. O controller base resolve a classe original para consultar `@RecursoPermissao`.
+
+JSON malformado e parâmetros com tipos inválidos retornam `400`; método HTTP não suportado retorna `405`. Essas respostas preservam `ErrorResponse`, incluindo `errorId`. Mensagens de validação e diagnóstico são centralizadas em `MessageConstants`.
+
+Os services acessam seus repositórios e colaboram com outros domínios pelas interfaces de service. Para orientações sobre schemas, auditoria, arquivos, consultas e integrações externas, consulte [padrões reutilizáveis](../docs/padroes-reutilizaveis.md).
 
 ## Swagger e OpenAPI
 

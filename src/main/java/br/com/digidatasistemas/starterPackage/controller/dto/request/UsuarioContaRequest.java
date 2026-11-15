@@ -13,7 +13,7 @@ public record UsuarioContaRequest(
         @Size(min = 8, max = 72, message = MSG_SENHA_TAMANHO_INVALIDO)
         @Pattern(regexp = "(?s).*\\S.*", message = MSG_SENHA_OBRIGATORIA)
         String senha,
-        @Size(max = 72, message = MSG_SENHA_TAMANHO_INVALIDO)
+        @Size(max = 72, message = MSG_SENHA_ATUAL_MAXIMO)
         String senhaAtual
 ) {
 }

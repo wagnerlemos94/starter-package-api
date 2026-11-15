@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.List;
 import java.util.UUID;
 
+import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_CONTROLLER_RECURSO_NAO_DECLARADO;
 import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_USUARIO_NAO_AUTENTICADO;
 import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_USUARIO_SEM_PERMISSAO_ESPECIFICA;
 
@@ -80,16 +81,14 @@ public abstract class BaseCrudController<
             String permission) {
 
         RecursoPermissao recursoPermissao =
-                getClass().getAnnotation(
+                org.springframework.util.ClassUtils.getUserClass(this).getAnnotation(
                         RecursoPermissao.class
                 );
 
         if (recursoPermissao == null) {
 
             throw new IllegalStateException(
-                    "O controller "
-                            + getClass().getName()
-                            + " não possui @RecursoPermissao"
+                    MSG_CONTROLLER_RECURSO_NAO_DECLARADO.formatted(getClass().getName())
             );
         }
 

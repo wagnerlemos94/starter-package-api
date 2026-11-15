@@ -136,6 +136,41 @@ class SecurityApiIntegrationTest {
     }
 
     @Test
+    void controllerComProxyDevePreservarAutorizacaoDosEndpointsCrudHerdados() throws Exception {
+        Usuario usuario = usuarioComPermissao();
+        usuario.setId(UUID.randomUUID());
+        configurarTokenValido(usuario);
+        when(autorizacaoService.hasPermission(any(), eq("USUARIO"), eq("VIEW"))).thenReturn(true);
+        when(usuarioService.findById(usuario.getId())).thenReturn(usuario);
+
+        mockMvc.perform(get("/usuario/" + usuario.getId()).header("Authorization", "Bearer valido"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(usuario.getId().toString()));
+        verify(autorizacaoService).hasPermission(any(), eq("USUARIO"), eq("VIEW"));
+    }
+
+    @Test
+    void jsonMalformadoETipoDeIdInvalidoDevemRetornar400() throws Exception {
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(MSG_DADOS_INVALIDOS))
+                .andExpect(jsonPath("$.errorId").isNotEmpty());
+        configurarTokenValido(usuarioComPermissao());
+        mockMvc.perform(get("/usuario/id-invalido").header("Authorization", "Bearer valido"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(MSG_DADOS_INVALIDOS));
+        verifyNoInteractions(usuarioService);
+    }
+
+    @Test
+    void metodoHttpNaoSuportadoDeveRetornar405() throws Exception {
+        mockMvc.perform(get("/auth/login"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status").value(405))
+                .andExpect(jsonPath("$.errorId").isNotEmpty());
+    }
+
+    @Test
     void deveConsultarPropriaContaSemPermissoesAdministrativas() throws Exception {
         Usuario usuario = usuarioSemPermissao();
         usuario.setId(UUID.randomUUID());
