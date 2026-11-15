@@ -27,6 +27,18 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ApiExceptionHandlerTest {
 
+    @Test
+    void deveRetornar413SemExporDetalhesDoUpload() {
+        var response = handler.handleUploadLimit(
+                new org.springframework.web.multipart.MaxUploadSizeExceededException(1024), request);
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, response.getStatusCode());
+        assertEquals(br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_UPLOAD_LIMITE_EXCEDIDO,
+                response.getBody().message());
+        assertNotNull(response.getBody().errorId());
+        assertEquals("/api/usuario", response.getBody().path());
+        assertTrue(response.getBody().errors().isEmpty());
+    }
+
     @Mock
     private HttpServletRequest request;
 

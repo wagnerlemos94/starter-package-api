@@ -1,0 +1,5 @@
+# A aplicação não precisa de permissões DDL para atender requisições.
+spring:
+  flyway:
+    user: ${FLYWAY_USER}
+    password: ${FLYWAY_PASSWORD}

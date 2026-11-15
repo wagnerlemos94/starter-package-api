@@ -43,6 +43,8 @@ $env:GITHUB_TOKEN = "seu-token"
 | `DB_URL` | Sim | Host, porta e banco PostgreSQL, sem o prefixo JDBC | `localhost:5432/starter_package` |
 | `DB_USER` | Sim | Usuário do banco | `postgres` |
 | `DB_PASS` | Sim | Senha do banco | `postgres` |
+| `FLYWAY_USER` | No perfil `prod` | Usuário exclusivo para DDL/migrations | `starter_package_migrator` |
+| `FLYWAY_PASSWORD` | No perfil `prod` | Senha do usuário de migrations | Configurar como segredo |
 | `DB_SCHEMA` | Não | Schema próprio da aplicação; padrão `starter_package` | `starter_package` |
 | `FLYWAY` | Sim | Ativa as migrations | `true` |
 | `JWT_SECRET` | Sim | Segredo HMAC forte, com pelo menos 32 bytes | `uma-chave-longa-com-32-bytes-ou-mais` |
@@ -50,6 +52,10 @@ $env:GITHUB_TOKEN = "seu-token"
 | `CORS_ALLOWED_ORIGINS` | Não | Origens autorizadas, separadas por vírgula | `http://localhost:3000,https://app.exemplo.com` |
 
 O valor de `JWT_EXPIRATION` controla a validade efetiva do claim `exp` do JWT e também é retornado no login.
+
+No perfil `prod`, `application-prod.yml` exige credenciais próprias de migrations. Configure `FLYWAY_USER` e `FLYWAY_PASSWORD` no ambiente de execução, inclusive ao usar a imagem Docker (perfil padrão `prod`). Em desenvolvimento, o Flyway continua usando `DB_USER`/`DB_PASS`. Caso uma pipeline aplique migrations e a API inicie com `FLYWAY=false`, não é necessário fornecer credenciais de migrations ao processo da API.
+
+O migrator deve poder criar o schema e suas tabelas. Provisione o usuário de runtime com `USAGE` no schema e as permissões necessárias nas tabelas/sequências existentes e futuras, sem conceder DDL. Configure os privilégios padrão para a role que efetivamente cria os objetos. Se o banco já existe, confira proprietário, grants e histórico Flyway antes de separar as roles; esta alteração não aplica grants nem transfere dados automaticamente.
 
 Exemplo para desenvolvimento no PowerShell:
 
@@ -78,7 +84,7 @@ Se já existem dados em `public`, esta configuração não os transfere: o novo 
 Antes do primeiro login, cada projeto deve definir sua própria estratégia de criação do administrador. Uma opção é adicionar uma migration exclusiva do projeto, usando CPF, nome e senha próprios. A senha deve ser armazenada como hash BCrypt, nunca em texto puro:
 
 ```sql
-INSERT INTO usuario (id, cpf, password, name, active, profile_id)
+INSERT INTO usuario (id, cpf, senha, nome, ativo, perfil_id)
 VALUES (
     gen_random_uuid(),
     'CPF_DO_ADMINISTRADOR',
@@ -391,7 +397,7 @@ O frontend atual usa apenas `GET /permissao` e `GET /permissao/{id}`, embora a A
 No `starter-package-app`, configure:
 
 ```env
-NEXT_PUBLIC_BASE_URL=http://localhost:8085/api
+INTERNAL_API_URL=http://localhost:8085/api
 ```
 
 O app mantém o JWT como `accessToken` na sessão do NextAuth e o envia como Bearer token, sem duplicá-lo no `localStorage`. O login converte o campo de formulário `senha` para `password`, como esperado pela API.
@@ -482,6 +488,8 @@ docker run --rm -p 8085:8085 \
   -e DB_USER=postgres \
   -e DB_PASS=postgres \
   -e FLYWAY=true \
+  -e FLYWAY_USER \
+  -e FLYWAY_PASSWORD \
   -e JWT_SECRET=uma-chave-longa-com-32-bytes-ou-mais \
   -e CORS_ALLOWED_ORIGINS=https://app.exemplo.com \
   starter-package-api
@@ -493,7 +501,7 @@ O Dockerfile executa `clean verify` (testes e cobertura) antes de gerar a imagem
 
 Endpoints próprios usam `@PreAuthorize`; `/usuario/me` exige sessão válida sem permissão administrativa. Proxies de classe preservam esses endpoints e o CRUD herdado. O controller base resolve a classe original para consultar `@RecursoPermissao`.
 
-JSON malformado e parâmetros com tipos inválidos retornam `400`; método HTTP não suportado retorna `405`. Essas respostas preservam `ErrorResponse`, incluindo `errorId`. Mensagens de validação e diagnóstico são centralizadas em `MessageConstants`.
+JSON malformado e parâmetros com tipos inválidos retornam `400`; método HTTP não suportado retorna `405`; upload acima do limite multipart configurado retorna `413`. Essas respostas preservam `ErrorResponse`, incluindo `errorId`. A mensagem de upload não fixa um tamanho, pois o limite pertence à configuração de cada produto. Mensagens de validação e diagnóstico são centralizadas em `MessageConstants`.
 
 Os services acessam seus repositórios e colaboram com outros domínios pelas interfaces de service. Para orientações sobre schemas, auditoria, arquivos, consultas e integrações externas, consulte [padrões reutilizáveis](../docs/padroes-reutilizaveis.md).
 

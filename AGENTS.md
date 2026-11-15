@@ -11,6 +11,14 @@
 - Cada service acessa os repositórios do seu domínio; para operações de outro domínio, dependa da interface do service responsável e evite ciclos.
 - Novas migrations não devem fixar `public.` nas consultas. Não altere migrations já aplicadas para trocar de schema; planeje a migração dos dados e do histórico Flyway.
 - O schema padrão é `starter_package`, configurável por `DB_SCHEMA`. Hikari, Hibernate e Flyway devem apontar para o mesmo schema. Migrations ativas ficam em `db/project-migration`; `db/migration` preserva o histórico antigo de instalações em `public`.
+- No perfil `prod`, Flyway usa `FLYWAY_USER` e `FLYWAY_PASSWORD`; o usuário das requisições pode ter somente permissões de dados. Concessões no schema devem ser provisionadas para esse usuário antes de atender a aplicação.
+
+## Resultados de consultas e transações
+
+- Preserve o mapeamento atual do CRUD simples. Um service retornar dados de transferência não exige criar um segundo tipo idêntico.
+- Em consultas compostas, use resultados internos imutáveis quando houver ganho concreto de reutilização, independência do HTTP ou encerramento da transação. Esses resultados não guardam entidades/proxies JPA nem dependem de DTOs HTTP.
+- Materialize relacionamentos LAZY necessários dentro da transação. Assinatura de URLs, storage, SMTP e chamadas externas devem ocorrer após liberar a conexão quando o caso permitir; não reative OSIV.
+- Relatórios preservam projeções/agregações no banco. Separe a representação HTTP sem carregar entidades completas ou estender a refatoração para módulos sem necessidade.
 
 ## Contratos e regras de negócio
 
@@ -27,6 +35,7 @@
 - Preserve o contrato de erros de `ErrorResponse`, incluindo `errorId` e `errors` por campo. Exceções genéricas não devem expor informações internas.
 - Confira o tipo antes de tratar uma exceção específica; não faça casts de `Exception` sem verificação.
 - JSON malformado e parâmetros com tipos inválidos retornam `400`; métodos HTTP não suportados retornam `405`, sempre no contrato `ErrorResponse`.
+- Upload acima do limite configurado retorna `413`, com mensagem genérica e `errorId`; não fixe o tamanho do limite na mensagem.
 - Preserve JWT e autorização por recurso/operação: `USUARIO`, `PERFIL`, `RECURSO`, `PERMISSOES` e `VIEW`, `CREATE`, `UPDATE`, `DELETE`.
 
 ## Testes e execução

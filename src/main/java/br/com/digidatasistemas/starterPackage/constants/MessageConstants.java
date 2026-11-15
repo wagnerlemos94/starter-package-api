@@ -2,6 +2,8 @@ package br.com.digidatasistemas.starterPackage.constants;
 
 public final class MessageConstants {
 
+    public static final String MSG_UPLOAD_LIMITE_EXCEDIDO = "O arquivo ou a solicitação excede o tamanho permitido.";
+
     private MessageConstants() {
     }
 
