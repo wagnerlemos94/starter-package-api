@@ -56,24 +56,9 @@ public class AuthService implements IAuthService {
 
         Usuario usuario = (Usuario) authentication.getPrincipal();
 
-        Map<String, List<String>> resources = new HashMap<>();
-
         if(!usuario.getPerfil().getAtivo()){
             throw new BusinessException(MSG_PERFIL_INATIVO);
         }
-
-        usuario.getPerfil().getPerfilRecursos().forEach(profileResource -> {
-            String name = profileResource.getRecurso().getChave();
-            if(profileResource.getRecurso().getAtivo()){
-                List<String> permissions = new ArrayList<>();
-                profileResource.getPermissoes().forEach(permission -> {
-                    if(permission.getAtivo()){
-                        permissions.add(permission.getChave());
-                    }
-                });
-                resources.put(name, permissions);
-            }
-        });
 
         SessionResponse session = issue(usuario, null);
         return new LoginResponse(
@@ -81,7 +66,7 @@ public class AuthService implements IAuthService {
                 session.expiresInToken(),
                 usuario.getNome(),
                 usuario.getCpf(),
-                resources,
+                usuario.resourcePermissions(),
                 session.refreshToken()
         );
     }

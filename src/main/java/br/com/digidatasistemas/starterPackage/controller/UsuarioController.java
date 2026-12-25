@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,8 +41,11 @@ public class UsuarioController extends BaseCrudController<UsuarioRequest, Usuari
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
-    public UsuarioResponse current() {
-        return response.to(service.findById(usuarioAutenticado.getId()));
+    public UsuarioResponse current(@RequestParam(defaultValue = "false") boolean permissions) {
+        Usuario usuario = usuarioAutenticado.get();
+        UsuarioResponse account = response.to(service.findById(usuario.getId()));
+        if (permissions) account.setResource(usuario.resourcePermissions());
+        return account;
     }
 
     @PutMapping("/me")

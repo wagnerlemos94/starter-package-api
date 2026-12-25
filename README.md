@@ -574,3 +574,9 @@ Somente o endpoint `health` é exposto e seus detalhes internos não são enviad
 - Configure `CORS_ALLOWED_ORIGINS` somente com os domínios confiáveis de cada ambiente.
 - Mantenha `ADMIN_BOOTSTRAP_ENABLED` desativado após a criação do primeiro administrador.
 - Adicione testes de integração para autenticação, CRUD e autorização por recurso.
+
+## Permissões da conta
+
+O parâmetro opcional de `GET /usuario/me?permissions=true` inclui `resource`, um mapa de recursos e operações autorizadas pelo perfil ativo. Sem o parâmetro, a resposta permanece igual. O aplicativo consulta esse mapa no login, na restauração e na renovação. As permissões ficam apenas em memória.
+
+O servidor continua validando o acesso a cada operação. Consultar a própria conta não exige `USUARIO:VIEW`. O painel exige `DASHBOARD:VIEW`.

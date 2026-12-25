@@ -10,6 +10,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -93,6 +95,15 @@ public class Usuario implements UserDetails {
         });
 
         return authorities;
+    }
+
+    public Map<String, List<String>> resourcePermissions() {
+        return getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .filter(authority -> !authority.startsWith("ROLE_") && authority.contains(":"))
+                .map(authority -> authority.split(":", 2))
+                .collect(Collectors.groupingBy(parts -> parts[0],
+                        Collectors.mapping(parts -> parts[1], Collectors.toList())));
     }
 
     @Override

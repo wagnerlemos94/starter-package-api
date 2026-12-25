@@ -73,6 +73,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 class SecurityApiIntegrationTest {
     @Test
+    void propriaContaIncluiSomentePermissoesEfetivasQuandoSolicitadas() throws Exception {
+        Usuario usuario = usuarioComPermissao();
+        usuario.setId(UUID.randomUUID());
+        configurarTokenValido(usuario);
+        when(usuarioService.findById(usuario.getId())).thenReturn(usuario);
+        mockMvc.perform(get("/usuario/me").header("Authorization", "Bearer valido"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.resource").doesNotExist());
+        mockMvc.perform(get("/usuario/me").param("permissions", "true").header("Authorization", "Bearer valido"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resource.USUARIO[0]").value("VIEW"))
+                .andExpect(jsonPath("$.resource.DASHBOARD").doesNotExist());
+    }
+    @Test
     void refreshAndLogoutUseSharedAuthenticationRoutes() throws Exception {
         String refresh = "a".repeat(64);
         String body = "{\"refreshToken\":\"" + refresh + "\"}";

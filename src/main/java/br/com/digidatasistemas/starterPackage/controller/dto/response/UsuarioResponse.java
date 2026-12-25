@@ -4,6 +4,7 @@ import br.com.digidata.crud.controller.dto.response.IResponse;
 import br.com.digidatasistemas.starterPackage.model.Usuario;
 import lombok.*;
 import org.springframework.stereotype.Component;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +23,8 @@ public class UsuarioResponse implements IResponse<Usuario, UsuarioResponse> {
     private Boolean ativo;
     private String perfil;
     private UUID perfilId;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private java.util.Map<String, List<String>> resource;
 
     @Override
     public UsuarioResponse to(Usuario usuario) {
