@@ -72,6 +72,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         UsuarioAutenticado.class
 })
 class SecurityApiIntegrationTest {
+    @Test
+    void refreshAndLogoutUseSharedAuthenticationRoutes() throws Exception {
+        String refresh = "a".repeat(64);
+        String body = "{\"refreshToken\":\"" + refresh + "\"}";
+        when(authService.refresh(refresh)).thenReturn(new br.com.digidatasistemas.starterPackage.controller.dto.response.SessionResponse(
+                "access", 60000L, "00000000535", "b".repeat(64)));
+        mockMvc.perform(post("/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.refreshToken").value("b".repeat(64)));
+        mockMvc.perform(post("/auth/logout").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNoContent());
+        verify(authService).logout(refresh);
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -250,7 +263,8 @@ class SecurityApiIntegrationTest {
                 3_600_000L,
                 "Usuário Teste",
                 "00000000535",
-                Map.of("USUARIO", List.of("VIEW"))
+                Map.of("USUARIO", List.of("VIEW")),
+                "a".repeat(64)
         ));
 
         mockMvc.perform(post("/auth/login")
@@ -260,6 +274,7 @@ class SecurityApiIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("token-jwt"))
+                .andExpect(jsonPath("$.refreshToken").value("a".repeat(64)))
                 .andExpect(jsonPath("$.expiresInToken").value(3_600_000));
     }
 

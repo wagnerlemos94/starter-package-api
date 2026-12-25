@@ -1,6 +1,9 @@
 package br.com.digidatasistemas.starterPackage.constants;
 
 public final class MessageConstants {
+    public static final String MSG_ADMIN_CONFIG_INVALIDA =
+            "Informe ADMIN_CPF (11 dígitos), ADMIN_SENHA (8 caracteres a 72 bytes) e ADMIN_NOME válido.";
+    public static final String MSG_ADMIN_PERFIL_AUSENTE = "Perfil ADMIN ativo não encontrado.";
 
     public static final String MSG_UPLOAD_LIMITE_EXCEDIDO = "O arquivo ou a solicitação excede o tamanho permitido.";
 

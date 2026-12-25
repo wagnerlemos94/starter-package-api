@@ -8,5 +8,6 @@ public record LoginResponse(
         Long expiresInToken,
         String nome,
         String username,
-        Map<String, List<String>> resource
+        Map<String, List<String>> resource,
+        String refreshToken
 ) {}

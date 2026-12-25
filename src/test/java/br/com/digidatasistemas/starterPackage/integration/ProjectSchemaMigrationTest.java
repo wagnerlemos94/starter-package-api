@@ -22,7 +22,7 @@ class ProjectSchemaMigrationTest {
                     .defaultSchema(schema)
                     .createSchemas(true)
                     .load();
-            assertEquals(1, flyway.migrate().migrationsExecuted);
+            assertEquals(2, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
 

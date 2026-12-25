@@ -17,12 +17,13 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
 import java.util.ArrayList;
+import br.com.digidatasistemas.starterPackage.repository.SessionRepository;
+import static org.mockito.ArgumentMatchers.*;
 
 import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_USUARIO_INATIVO;
 import static br.com.digidatasistemas.starterPackage.constants.MessageConstants.MSG_USUARIO_OU_SENHA_INVALIDOS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -35,11 +36,14 @@ class AuthServiceTest {
     @Mock
     private IJwtService jwtService;
 
+    @Mock
+    private SessionRepository sessions;
+
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(authenticationManager, jwtService);
+        authService = new AuthService(authenticationManager, jwtService, sessions);
     }
 
     @Test
@@ -47,12 +51,16 @@ class AuthServiceTest {
         Usuario usuario = usuarioAtivo();
         var authentication = new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
         when(authenticationManager.authenticate(any())).thenReturn(authentication);
-        when(jwtService.generateToken(usuario)).thenReturn("token-jwt");
+        when(sessions.active(any(), eq(usuario.getCpf()), anyLong())).thenReturn(true);
+        when(jwtService.generateSessionToken(eq(usuario.getCpf()), any(), eq(3_600_000L))).thenReturn("token-jwt");
         when(jwtService.getExpirationMillis()).thenReturn(3_600_000L);
 
         LoginResponse response = authService.login(new LoginRequest("00000000535", "senha123"));
 
         assertEquals("token-jwt", response.token());
+        assertEquals(64, response.refreshToken().length());
+        verify(sessions).deleteExpired(anyLong());
+        verify(sessions).save(any());
         assertEquals(3_600_000L, response.expiresInToken());
         assertEquals(usuario.getCpf(), response.username());
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));

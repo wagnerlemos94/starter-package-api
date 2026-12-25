@@ -38,6 +38,8 @@ $env:GITHUB_TOKEN = "seu-token"
 
 ## Configuração
 
+Use `.env.example` para o perfil `dev` e `.env.production.example` como referência para `prod`. O Spring Boot recebe as variáveis do processo. Configure-as na IDE, no serviço de hospedagem ou com `docker run --env-file` e o arquivo preenchido. Copiar um arquivo para a pasta da API, por si só, não carrega as variáveis. Defina explicitamente o perfil e use um banco separado em cada ambiente. Em produção, mantenha o Swagger desabilitado e restrinja CORS às origens da aplicação.
+
 | Variável | Obrigatória | Descrição | Exemplo |
 |---|---:|---|---|
 | `DB_URL` | Sim | Host, porta e banco PostgreSQL, sem o prefixo JDBC | `localhost:5432/starter_package` |
@@ -71,7 +73,7 @@ $env:CORS_ALLOWED_ORIGINS = "http://localhost:3000,http://localhost:5173"
 
 Informe em `CORS_ALLOWED_ORIGINS` somente as origens confiáveis que acessarão a API pelo navegador. Separe múltiplas origens por vírgula e não inclua caminhos, por exemplo: `https://app.exemplo.com`, e não `https://app.exemplo.com/login`.
 
-As migrations criam o esquema, o perfil administrador, os quatro recursos e as permissões CRUD. Por segurança, o starter **não cria um usuário inicial nem fornece uma senha padrão**.
+As migrations criam o esquema, o perfil administrador, os quatro recursos e as permissões CRUD. Por padrão, o starter não cria usuário inicial nem fornece senha padrão.
 
 ### Schema próprio
 
@@ -81,23 +83,27 @@ Schemas novos usam `db/project-migration/V1__inicializar_schema_projeto.sql`, qu
 
 Se já existem dados em `public`, esta configuração não os transfere: o novo schema começa vazio de usuários. Antes de atualizar uma instalação existente, faça backup e planeje a transferência das tabelas e dos dados, verificando o histórico Flyway. O histórico V1–V8 antigo não corresponde à nova V1 consolidada; não copie `flyway_schema_history` nem use `repair`/baseline automático para contornar essa diferença. Não inicie a aplicação sobre dados transferidos sem reconciliar e testar as migrations desse ambiente.
 
-Antes do primeiro login, cada projeto deve definir sua própria estratégia de criação do administrador. Uma opção é adicionar uma migration exclusiva do projeto, usando CPF, nome e senha próprios. A senha deve ser armazenada como hash BCrypt, nunca em texto puro:
+### Primeiro administrador
 
-```sql
-INSERT INTO usuario (id, cpf, senha, nome, ativo, perfil_id)
-VALUES (
-    gen_random_uuid(),
-    'CPF_DO_ADMINISTRADOR',
-    'HASH_BCRYPT_DA_SENHA',
-    'Administrador',
-    TRUE,
-    'a747e317-12b2-4e97-82ac-d583ea704141'
-);
-```
+Defina `ADMIN_BOOTSTRAP_ENABLED=true`, `ADMIN_CPF` (11 dígitos, com ou sem máscara) e `ADMIN_SENHA` (mínimo de 8 caracteres, máximo de 72 bytes em UTF-8). `ADMIN_NOME` é opcional e assume `Administrador`. Use dados próprios apenas no ambiente do servidor. Nunca envie essas variáveis ao aplicativo mobile ou ao navegador.
 
-Não coloque uma credencial real no starter ou em um repositório público. Em produção, prefira um processo de bootstrap controlado ou uma credencial temporária que obrigue a troca da senha no primeiro acesso.
+A criação é desativada por padrão. O processo bloqueia gravações na tabela `usuario` durante a verificação e só insere a primeira conta se a tabela estiver vazia, inclusive sem usuários inativos. O perfil `ADMIN` precisa estar ativo. A senha é gravada com BCrypt. Se já existir uma conta, as credenciais são ignoradas. Para uma tabela vazia, configuração inválida ou perfil indisponível interrompem a operação.
+
+Configure as variáveis no processo Java (por exemplo, na configuração de execução da IDE). O Spring Boot não carrega o arquivo `.env` automaticamente. Inicie a API com as migrations aplicadas ou com `FLYWAY=true` para aplicá-las na inicialização. A criação ocorre na inicialização do servidor, dentro de uma transação no schema configurado. Após confirmar o login, retire as variáveis `ADMIN_*` e reinicie a API.
 
 ## Autenticação
+
+### Sessões renováveis
+
+As rotas abaixo recebem JSON e são relativas à base da API. Use HTTPS e nunca registre os tokens nos logs.
+
+- `POST /auth/login` recebe `cpf` e `password`. Retorna `token`, `username`, `nome`, `resource`, `expiresInToken` em milissegundos e `refreshToken`. O contrato é o mesmo para web e mobile.
+- `POST /auth/refresh` recebe apenas `refreshToken`, sem cabeçalho Bearer. Retorna `token`, `username`, `expiresInToken` e `refreshToken` e substitui as duas credenciais em uma única atualização. A reutilização da credencial anterior retorna 401.
+- `POST /auth/logout` recebe `refreshToken` e responde 204, inclusive quando a sessão já foi removida. A revogação vale para a sessão daquele aparelho.
+
+O banco mantém o hash SHA-256 do token de renovação aleatório, a identificação da sessão e da conta e o vencimento absoluto de 30 dias. O servidor consulta a sessão ao validar o JWT. A renovação exige usuário e perfil ativos. Um novo login limpa os registros vencidos.
+
+Aplique a migration Flyway `V2__mobile_session.sql` antes de usar o login compartilhado. Em produção, confira se o usuário da aplicação tem acesso à nova tabela.
 
 ### Login
 
@@ -118,6 +124,7 @@ Resposta `200 OK`:
 ```json
 {
   "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "refreshToken": "<token de renovação>",
   "expiresInToken": 86400000,
   "nome": "Nome do usuário",
   "username": "00000000000",
@@ -562,8 +569,8 @@ Somente o endpoint `health` é exposto e seus detalhes internos não são enviad
 
 ## Observações para produção
 
-- Defina um processo seguro e específico do projeto para criar o primeiro administrador; o starter não fornece usuário padrão.
+- Use a configuração temporária de primeiro administrador em um banco vazio e remova as variáveis depois do acesso.
 - Injete segredos JWT pelo ambiente ou por um cofre de segredos.
 - Configure `CORS_ALLOWED_ORIGINS` somente com os domínios confiáveis de cada ambiente.
-- Defina um processo seguro de criação do primeiro administrador em cada projeto.
+- Mantenha `ADMIN_BOOTSTRAP_ENABLED` desativado após a criação do primeiro administrador.
 - Adicione testes de integração para autenticação, CRUD e autorização por recurso.
